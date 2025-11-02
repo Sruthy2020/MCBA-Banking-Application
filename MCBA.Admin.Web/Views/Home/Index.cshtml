@@ -1,0 +1,142 @@
+﻿@{
+    ViewData["Title"] = "Admin Portal";
+    Layout = "_Layout";
+}
+
+<section class="full-bleed hero-full hero-gradient text-white d-flex align-items-center">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="display-3 fw-bold mb-4">
+          Welcome to <span class="opacity-75">MCBA Admin</span>
+        </h1>
+        <p class="lead fs-4 mb-5">
+          Manage payees and scheduled bill payments with speed and control.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a class="btn btn-light btn-lg px-4" href="#quick-actions">
+            <i class="bi bi-lightning-charge-fill me-2"></i>Quick Actions
+          </a>
+          <a class="btn btn-outline-light btn-lg px-4" href="#modules">
+            <i class="bi bi-gear-wide-connected me-2"></i>Admin Modules
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="hero-card shadow-lg rounded-4 overflow-hidden">
+          <div class="p-4">
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="mb-0">Today at a glance</h5>
+              <span class="badge bg-light text-dark">Admin</span>
+            </div>
+            <hr class="my-3" />
+            <div class="d-grid gap-3">
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="text-white-50">Payees</span>
+                <span class="fw-semibold">—</span> 
+              </div>
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="text-white-50">Scheduled bill pays</span>
+                <span class="fw-semibold">—</span>
+              </div>
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="text-white-50">Blocked payments</span>
+                <span class="fw-semibold">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="p-3 bg-white-10">
+            <small class="text-white-50">Data updates as you navigate.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <a href="#content-start" class="scroll-down" aria-label="Scroll down">
+    <i class="bi bi-chevron-down"></i>
+  </a>
+</section>
+
+<a id="content-start"></a>
+
+<section id="quick-actions" class="py-5">
+  <div class="container">
+    <h2 class="h3 fw-bold mb-4">Quick Actions</h2>
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <a class="action-tile" asp-controller="Payees" asp-action="Index">
+          <i class="bi bi-people"></i>
+          <span>View Payees</span>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a class="action-tile" asp-controller="Payees" asp-action="Index" asp-route-postcode="">
+          <i class="bi bi-funnel"></i>
+          <span>Filter by Postcode</span>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a class="action-tile" asp-controller="BillPays" asp-action="Index">
+          <i class="bi bi-journal-text"></i>
+          <span>Manage BillPays</span>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a class="action-tile" asp-controller="BillPays" asp-action="Index" asp-route-blocked="true">
+          <i class="bi bi-shield-exclamation"></i>
+          <span>View Blocked Only</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modules" class="pb-5">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <article class="card card-glass h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h5 class="card-title mb-1">Payees</h5>
+              <i class="bi bi-people text-black-50"></i>
+            </div>
+            <p class="text-black-50 mb-3">View, filter by postcode, and edit payee details.</p>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="Payees" asp-action="Index">Manage Payees</a>
+          </div>
+        </article>
+      </div>
+      <div class="col-md-6">
+        <article class="card card-glass h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h5 class="card-title mb-1">Bill Pays</h5>
+              <i class="bi bi-clock-history text-black-50"></i>
+            </div>
+            <p class="text-black-50 mb-3">Block or unblock scheduled payments.</p>
+            <div class="d-flex gap-2">
+              <a class="btn btn-outline-secondary btn-sm" asp-controller="BillPays" asp-action="Index">Manage BillPays</a>
+              <a class="btn btn-warning btn-sm" asp-controller="BillPays" asp-action="Index" asp-route-blocked="true">Blocked Only</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+@section Scripts {
+<script>
+  document.querySelectorAll('[data-scroll]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sel = btn.getAttribute('data-scroll');
+      const dir = parseInt(btn.getAttribute('data-dir'));
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.scrollBy({ left: dir * (el.clientWidth * 0.9), behavior: 'smooth' });
+    });
+  });
+</script>
+}

@@ -1,0 +1,189 @@
+@using System.Linq
+@model IReadOnlyList<MCBA.Infrastructure.Entities.Payee>
+
+@{
+    ViewData["Title"] = "Payees";
+    Layout = "_Layout";
+
+    var postcode = (string?)ViewBag.Postcode;
+    var items = (Model ?? Array.Empty<MCBA.Infrastructure.Entities.Payee>())
+                .OrderBy(p => p.Name ?? "")
+                .ThenBy(p => p.PayeeID)
+                .ToList();
+
+    var total = items.Count;
+
+    var allCodes = items
+        .Select(p => p.Postcode)
+        .Where(pc => !string.IsNullOrWhiteSpace(pc))
+        .Select(pc => pc!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(pc => pc)
+        .ToList();
+
+    var popular = items
+        .Where(p => !string.IsNullOrWhiteSpace(p.Postcode))
+        .GroupBy(p => p.Postcode!.Trim(), StringComparer.OrdinalIgnoreCase)
+        .Select(g => new { Code = g.Key, Count = g.Count() })
+        .OrderByDescending(x => x.Count)
+        .ThenBy(x => x.Code)
+        .Take(6)
+        .ToList();
+
+    var uniqueCodes = allCodes.Count;
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm">P</div>
+
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Payees</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center text-white-50 small">
+          <span>Total:</span>
+          <span class="badge bg-white text-dark fw-semibold">@total</span>
+          <span class="vr mx-1 opacity-50"></span>
+          <span>Unique postcodes:</span>
+          <span class="badge bg-white text-dark fw-semibold">@uniqueCodes</span>
+
+          @if (!string.IsNullOrWhiteSpace(postcode))
+          {
+            <span class="vr mx-1 opacity-50"></span>
+            <span>Filtered by:</span>
+            <span class="badge rounded-pill bg-white text-dark">
+              <i class="bi bi-geo-alt me-1"></i>@postcode
+            </span>
+          }
+        </div>
+      </div> 
+
+      <form method="get" class="ms-auto w-100 w-md-auto" style="max-width:480px">
+        <label class="form-label text-white-50 small mb-1">Filter by postcode</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white">
+            <i class="bi bi-funnel"></i>
+          </span>
+          <input name="postcode"
+                 list="postcode-list"
+                 value="@postcode"
+                 class="form-control"
+                 placeholder="e.g. 3000" />
+          @if (!string.IsNullOrWhiteSpace(postcode))
+          {
+            <a class="btn btn-outline-light" href="@Url.Action("Index","Payees")">
+              <i class="bi bi-x-circle me-1"></i>Clear
+            </a>
+          }
+          <button class="btn btn-light" type="submit">
+            <i class="bi bi-check2-circle me-1"></i>Apply
+          </button>
+        </div> 
+        <datalist id="postcode-list">
+          @foreach (var code in allCodes.Take(25))
+          {
+            <option value="@code"></option>
+          }
+        </datalist>
+      </form>
+    </div> 
+
+    @if (popular.Count > 0)
+    {
+      <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-white-50 me-1">Quick filters:</span>
+        @foreach (var chip in popular)
+        {
+          <a class="btn btn-outline-light btn-sm rounded-pill"
+             asp-action="Index" asp-route-postcode="@chip.Code" title="Show @chip.Code">
+            <i class="bi bi-geo me-1"></i>@chip.Code
+            <span class="badge bg-light text-dark ms-1">@chip.Count</span>
+          </a>
+        }
+      </div> 
+    }
+  </div> 
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  @if (items.Count == 0)
+  {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="empty-icon p-3 rounded-circle bg-light">
+          <i class="bi bi-search"></i>
+        </div>
+        <div>
+          <div class="fw-semibold">No payees found</div>
+          <div class="text-muted small">
+            Try a different postcode or clear the filter.
+          </div>
+        </div>
+      </div> 
+    </div> 
+  }
+  else
+  {
+    <div class="row g-3">
+      @foreach (var p in items)
+      {
+        var hasPost = !string.IsNullOrWhiteSpace(p.Postcode);
+        var hasPhone = !string.IsNullOrWhiteSpace(p.Phone);
+        var hasAddr = !string.IsNullOrWhiteSpace(p.Address) || !string.IsNullOrWhiteSpace(p.City) || !string.IsNullOrWhiteSpace(p.State);
+
+        <div class="col-12">
+          <article class="payee-card card shadow-sm border-0">
+            <div class="card-body">
+              <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+                <div class="d-flex align-items-start gap-3">
+                  <div class="acct-pill">#@p.PayeeID</div>
+                  <div>
+                    <div class="fw-semibold fs-6">@(!string.IsNullOrWhiteSpace(p.Name) ? p.Name : "(Unnamed)")</div>
+
+                    <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
+                      <div title="Postcode">
+                        <i class="bi bi-geo-alt me-1"></i>
+                        @(hasPost ? p.Postcode : "—")
+                      </div>
+                      <div title="Phone">
+                        <i class="bi bi-telephone me-1"></i>
+                        @(hasPhone ? p.Phone : "—")
+                      </div>
+                    </div>
+
+                    @if (hasAddr)
+                    {
+                      <div class="small text-muted mt-1">
+                        @{
+                          var addrParts = new List<string>(3);
+                          if (!string.IsNullOrWhiteSpace(p.Address)) addrParts.Add(p.Address!.Trim());
+                          if (!string.IsNullOrWhiteSpace(p.City))    addrParts.Add(p.City!.Trim());
+                          if (!string.IsNullOrWhiteSpace(p.State))   addrParts.Add(p.State!.Trim());
+                          var addr = string.Join(", ", addrParts);
+                          }
+                          
+                          @if (!string.IsNullOrWhiteSpace(addr))
+                          {
+                            <div class="small text-muted mt-1">
+                            <i class="bi bi-house-door me-1"></i>@addr
+                            </div>
+                            }
+                      </div>
+                    }
+                  </div>
+                </div> 
+
+                <div class="ms-auto text-end">
+                  <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@p.PayeeID">
+                    <i class="bi bi-pencil-square me-1"></i>Edit
+                  </a>
+                </div>
+              </div> 
+            </div> 
+          </article>
+        </div>
+      }
+    </div> 
+  }
+</div> 
+

@@ -1,0 +1,182 @@
+@model MCBA.Web.ViewModel.BillPayIndexVm
+@{
+    ViewData["Title"] = "BillPay";
+
+    string StatusBadge(char s) => s switch {
+        'P' => "badge status-badge bg-info-subtle text-info-emphasis",
+        'F' => "badge status-badge bg-danger-subtle text-danger-emphasis",
+        'C' => "badge status-badge bg-secondary-subtle text-secondary-emphasis",
+        'S' => "badge status-badge bg-success-subtle text-success-emphasis",
+        'B' => "badge status-badge bg-dark-subtle text-dark-emphasis",
+         _  => "badge status-badge bg-light text-muted"
+    };
+    string StatusText(char s) => s switch {
+        'P' => "Pending",
+        'F' => "Failed",
+        'C' => "Cancelled",
+        'S' => "Completed",
+        'B' => "Blocked",
+         _  => "?"
+    };
+
+    var pending   = Model.Items.Count(x => x.Status == 'P');
+    var failed    = Model.Items.Count(x => x.Status == 'F');
+    var completed = Model.Items.Count(x => x.Status == 'S');
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-receipt-cutoff"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">BillPay</h1>
+        <div class="text-white-50 small">Automate one-off or monthly bill payments.</div>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a class="btn btn-outline-light"
+           asp-controller="Payee" asp-action="Create"
+           asp-route-returnUrl="@Url.Action("Index","BillPay")">
+          <i class="bi bi-person-plus me-1"></i>Add payee
+        </a>
+        <a class="btn btn-light" asp-action="Create">
+          <i class="bi bi-plus-lg me-1"></i>New bill
+        </a>
+      </div>
+    </div>
+    <div class="row g-3 mt-3">
+      <div class="col-md-4">
+        <div class="balance-card glass">
+          <div class="stat-line"><span class="text-white-75 small">Pending</span><span class="fw-semibold">@pending</span></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="balance-card glass">
+          <div class="stat-line"><span class="text-white-75 small">Failed</span><span class="fw-semibold text-danger">@failed</span></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="balance-card glass">
+          <div class="stat-line"><span class="text-white-75 small">Completed</span><span class="fw-semibold text-success">@completed</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  @if (TempData["Flash"] is string flash && !string.IsNullOrWhiteSpace(flash))
+  {
+      <div class="alert alert-info shadow-xs">@flash</div>
+  }
+
+  @if (!Model.Items.Any())
+  {
+      <div class="card card-glass p-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div class="d-flex align-items-center">
+            <i class="bi bi-calendar2-x me-3 fs-4 text-muted"></i>
+            <div>No scheduled bills yet.</div>
+          </div>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary"
+               asp-controller="Payee" asp-action="Create"
+               asp-route-returnUrl="@Url.Action("Create","BillPay")">
+              <i class="bi bi-person-plus me-1"></i>Add payee
+            </a>
+            <a class="btn btn-primary" asp-action="Create">
+              <i class="bi bi-plus-lg me-1"></i>New bill
+            </a>
+          </div>
+        </div>
+      </div>
+  }
+  else
+  {
+    <div class="card shadow-sm border-0 rounded-4">
+      <div class="card-header bg-light fw-semibold rounded-top-4 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-journal-text me-2"></i> Upcoming & recent</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th style="min-width:160px">When</th>
+                <th>Account</th>
+                <th>Payee</th>
+                <th class="text-end">Amount</th>
+                <th>Period</th>
+                <th>Status</th>
+                <th class="text-end" style="width:240px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var r in Model.Items.OrderBy(i => i.ScheduleLocal))
+              {
+                <tr class="@(r.Status=='F' ? "table-danger-subtle" : "")">
+                <td>
+                <div class="fw-semibold">@($"{r.ScheduleLocal:yyyy-MM-dd HH:mm}")</div>
+                <div class="small text-muted">@($"{r.ScheduleLocal:ddd}")</div>
+                </td>
+
+                  <td><span class="acct-pill">#@r.AccountNumber</span></td>
+                  <td>@r.PayeeName</td>
+                  <td class="text-end fw-semibold">@r.Amount.ToString("C")</td>
+                  <td>
+                    <span class="badge rounded-pill text-bg-danger">
+                      @(r.Period == 'M' ? "Monthly" : "One-off")
+                    </span>
+                  </td>
+
+                  <td><span class="@StatusBadge(r.Status)">@StatusText(r.Status)</span></td>
+                  <td class="text-end">
+  @if (r.Status is 'P')
+  {
+    <form asp-action="Cancel" method="post" class="d-inline">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="id" value="@r.BillPayID" />
+      <button class="btn btn-outline-danger btn-sm" type="submit">
+        <i class="bi bi-x-circle me-1"></i>Cancel
+      </button>
+    </form>
+  }
+  else if (r.Status is 'F')
+  {
+    <div class="d-flex flex-column align-items-end">
+      <div class="text-danger small text-end mb-2">@r.Error</div>
+      <div>
+        <form asp-action="Retry" method="post" class="d-inline">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="id" value="@r.BillPayID" />
+          <button class="btn btn-primary btn-sm me-2" type="submit">
+            <i class="bi bi-arrow-repeat me-1"></i>Retry now
+          </button>
+        </form>
+        <form asp-action="Cancel" method="post" class="d-inline">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="id" value="@r.BillPayID" />
+          <button class="btn btn-outline-secondary btn-sm" type="submit">Cancel</button>
+        </form>
+      </div>
+    </div>
+  }
+  else if (r.Status is 'B')
+  {
+    <div class="text-end">
+      <div class="small text-muted mb-1">Blocked by bank</div>
+      <button class="btn btn-outline-secondary btn-sm" disabled title="Blocked by bank">
+        <i class="bi bi-shield-lock me-1"></i>Unavailable
+      </button>
+    </div>
+  }
+</td>
+
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>

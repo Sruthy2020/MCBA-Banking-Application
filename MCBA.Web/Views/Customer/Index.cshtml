@@ -1,0 +1,167 @@
+@model MCBA.Web.ViewModel.CustomerProfileVm
+@{
+    ViewData["Title"] = "My Profile";
+    var initials = string.IsNullOrWhiteSpace(Model.Name)
+        ? "?"
+        : string.Join("", Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                    .Take(2)
+                                    .Select(s => char.ToUpperInvariant(s[0])));
+    var totalBalance = Model.Accounts.Sum(a => a.Balance);
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm">@initials</div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">My Profile</h1>
+        <div class="text-white-50 small">Customer ID: <span class="text-white fw-semibold">@Model.CustomerID</span></div>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <div class="text-end">
+          <div class="text-white-50 small">Total balance</div>
+          <div class="h5 mb-0 fw-semibold">@totalBalance.ToString("C")</div>
+        </div>
+        <a asp-action="Edit" class="btn btn-light">
+          <i class="bi bi-pencil-square me-1"></i>Edit details
+        </a>
+        <a asp-controller="Auth" asp-action="ChangePassword" class="btn btn-outline-light">
+        <i class="bi bi-key me-1"></i>Change password
+        </a>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light fw-semibold">
+          <i class="bi bi-person-circle me-2"></i> Personal details
+        </div>
+        <div class="card-body">
+          <dl class="row gy-2 mb-0">
+            <dt class="col-5 text-muted">Name</dt>
+            <dd class="col-7">@Model.Name</dd>
+
+            <dt class="col-5 text-muted">TFN</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.TFN)
+                  ? Model.TFN
+                  : Html.Raw("<span class='text-muted'>—</span>"))
+            </dd>
+
+            <dt class="col-5 text-muted">Mobile</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.Mobile)
+                  ? Model.Mobile
+                  : Html.Raw("<span class='text-muted'>—</span>"))
+            </dd>
+
+            <dt class="col-5 text-muted">Address</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.Address)
+                  ? Model.Address
+                  : Html.Raw("<span class='text-muted'>(none)</span>"))
+            </dd>
+
+            <dt class="col-5 text-muted">City</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.City)
+                  ? Model.City
+                  : Html.Raw("<span class='text-muted'>—</span>"))
+            </dd>
+
+            <dt class="col-5 text-muted">State</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.State)
+                  ? Model.State
+                  : Html.Raw("<span class='text-muted'>—</span>"))
+            </dd>
+
+            <dt class="col-5 text-muted">Postcode</dt>
+            <dd class="col-7">
+              @(!string.IsNullOrWhiteSpace(Model.Postcode)
+                  ? Model.Postcode
+                  : Html.Raw("<span class='text-muted'>—</span>"))
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light fw-semibold d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-wallet2 me-2"></i>Your accounts</span>
+          <div class="small text-muted">(@Model.Accounts.Count)</div>
+        </div>
+        <div class="card-body">
+          @if (Model.Accounts.Count == 0)
+          {
+              <p class="text-muted mb-0">You have no accounts.</p>
+          }
+          else
+          {
+              <div class="row g-3">
+                @foreach (var a in Model.Accounts)
+                {
+                    <div class="col-12">
+                      <article class="account-tile shadow-xs">
+                        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                          <div class="d-flex align-items-center gap-3">
+                            <div class="acct-pill">#@a.AccountNumber</div>
+                            <span class="badge rounded-pill
+                              @(a.AccountType == "S" ? "text-bg-primary-subtle" : "text-bg-warning-subtle")">
+                              @(a.AccountTypeName)
+                            </span>
+                          </div>
+
+                          <div class="text-end ms-auto">
+                            <div class="fw-bold fs-5">@a.Balance.ToString("C")</div>
+                            <div class="small text-nowrap">
+                              <a asp-controller="Statement" asp-action="Index" class="link-primary me-2">Statement</a>
+                              <a asp-controller="Account" asp-action="Deposit" class="link-secondary me-2">Deposit</a>
+                              <a asp-controller="Account" asp-action="Withdraw" class="link-secondary">Withdraw</a>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    </div>
+                }
+              </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row g-3 mt-3">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="fw-semibold mb-2"><i class="bi bi-shield-lock me-2 text-primary"></i>Security</h6>
+          <p class="text-muted small mb-0">Keep your details up to date. We'll never ask for your password via email or SMS.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="fw-semibold mb-2"><i class="bi bi-bell me-2 text-primary"></i>Notifications</h6>
+          <p class="text-muted small mb-0">Review your statements regularly to keep track of activity.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="fw-semibold mb-2"><i class="bi bi-gear me-2 text-primary"></i>Manage</h6>
+          <p class="text-muted small mb-0">Use Deposit / Withdraw to move money instantly between accounts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

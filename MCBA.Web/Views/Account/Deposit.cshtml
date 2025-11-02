@@ -1,0 +1,165 @@
+@model MCBA.Web.ViewModel.DepositVm
+@{
+    ViewData["Title"] = "Deposit";
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-piggy-bank"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Make a Deposit</h1>
+        <div class="text-white-50 small">Choose an account, enter an amount, and (optionally) add a note.</div>
+      </div>
+      <div class="ms-auto">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light">
+          <i class="bi bi-arrow-left me-1"></i>Back to Home
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+
+      <div class="card border-0 shadow-sm rounded-4 hover-raise mb-4">
+        <div class="card-body p-4 p-lg-5">
+          <form asp-action="Deposit" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-4 d-none" id="depositValidation"></div>
+
+            <div class="mb-3">
+              <label asp-for="AccountNumber" class="form-label fw-semibold">Account</label>
+              <div class="input-group input-group-lg">
+                <span class="input-group-text"><i class="bi bi-wallet2"></i></span>
+                <select asp-for="AccountNumber" asp-items="Model.Accounts" class="form-select">
+                  <option value="">— Choose an account —</option>
+                </select>
+              </div>
+              <span asp-validation-for="AccountNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+              <label asp-for="Amount" class="form-label fw-semibold">Amount</label>
+              <div class="input-group input-group-lg">
+                <span class="input-group-text">$</span>
+                <input asp-for="Amount" type="number" class="form-control" step="0.01" min="0.01" />
+                <span class="input-group-text">AUD</span>
+              </div>
+              <div class="d-flex gap-2 mt-2 flex-wrap">
+                <button type="button" class="btn btn-light btn-sm amt-quick" data-amt="25">+ $25</button>
+                <button type="button" class="btn btn-light btn-sm amt-quick" data-amt="50">+ $50</button>
+                <button type="button" class="btn btn-light btn-sm amt-quick" data-amt="100">+ $100</button>
+              </div>
+              <div class="form-text">Minimum 0.01</div>
+              <span asp-validation-for="Amount" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+              <label asp-for="Comment" class="form-label fw-semibold">
+                Comment <span class="text-muted">(optional)</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-chat-left-text"></i></span>
+                <input asp-for="Comment" class="form-control" maxlength="30" placeholder="e.g., Paycheque, Gift, Refund" />
+              </div>
+              <div class="d-flex justify-content-between">
+                <div class="form-text">Max 30 characters.</div>
+                <small class="text-muted" id="commentCounter">0 / 30</small>
+              </div>
+              <span asp-validation-for="Comment" class="text-danger small"></span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+              <button type="submit" class="btn btn-success btn-lg px-4">
+                <i class="bi bi-eye me-1"></i> Review &amp; Confirm
+              </button>
+              <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+            </div>
+          </form>
+
+          <!-- inline validation fallback -->
+          <div class="text-danger text-center mt-3">
+            @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+              @e.ErrorMessage <br />
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 g-lg-4">
+        <div class="col-md-6">
+          <div class="card h-100 shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <h6 class="fw-semibold mb-2">
+                <i class="bi bi-clock-history me-2 text-primary"></i>Recent deposits
+              </h6>
+              <p class="text-muted small mb-3">Your last few deposits will appear here.</p>
+              <ul class="list-unstyled small mb-0">
+                <li class="d-flex justify-content-between py-1 border-bottom"><span>Paycheque</span><span class="text-success fw-semibold">+ $820.00</span></li>
+                <li class="d-flex justify-content-between py-1 border-bottom"><span>Refund</span><span class="text-success fw-semibold">+ $54.90</span></li>
+                <li class="d-flex justify-content-between py-1"><span>Gift</span><span class="text-success fw-semibold">+ $100.00</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="card h-100 shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <h6 class="fw-semibold mb-2">
+                <i class="bi bi-clipboard2-check me-2 text-primary"></i>Limits &amp; fees
+              </h6>
+              <ul class="small text-muted mb-3">
+                <li>Minimum deposit: <strong>$0.01</strong></li>
+                <li>No service fees on deposits</li>
+                <li>Funds available immediately</li>
+              </ul>
+              <div class="text-center text-md-start">
+                <a asp-controller="Statement" asp-action="Index" class="btn btn-outline-primary btn-sm px-3">
+                  View statements
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /info cards -->
+
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    (function () {
+      // Reveal summary if server added errors
+      const sum = document.getElementById('depositValidation');
+      if (sum && sum.querySelector('li')) sum.classList.remove('d-none');
+
+      // Amount quick-add chips
+      const amtInput = document.getElementById('@Html.IdFor(m => m.Amount)');
+      document.querySelectorAll('.amt-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!amtInput) return;
+          const add = Number(btn.dataset.amt || 0);
+          const cur = Number(amtInput.value || 0);
+          amtInput.value = (cur + add).toFixed(2);
+          amtInput.dispatchEvent(new Event('input'));
+        });
+      });
+
+      const comment = document.getElementById('@Html.IdFor(m => m.Comment)');
+      const counter = document.getElementById('commentCounter');
+      if (comment && counter) {
+        const max = parseInt(comment.getAttribute('maxlength') || '30', 10);
+        const update = () => counter.textContent = `${comment.value.length} / ${max}`;
+        comment.addEventListener('input', update); update();
+      }
+    })();
+  </script>
+}

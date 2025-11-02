@@ -1,0 +1,206 @@
+@model MCBA.Admin.Web.Models.PayeeEditVm
+@{
+    ViewData["Title"] = $"Edit Payee #{Model?.PayeeID}";
+    Layout = "_Layout";
+
+    var addrParts = new List<string>(3);
+    if (!string.IsNullOrWhiteSpace(Model?.Address)) addrParts.Add(Model!.Address!.Trim());
+    if (!string.IsNullOrWhiteSpace(Model?.City))    addrParts.Add(Model!.City!.Trim());
+    if (!string.IsNullOrWhiteSpace(Model?.State))   addrParts.Add(Model!.State!.Trim());
+    var previewAddress = string.Join(", ", addrParts);
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm">E</div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Edit Payee</h1>
+        <div class="text-white-50 small">
+          Payee ID: <span class="badge bg-light text-dark fw-semibold">@Model?.PayeeID</span>
+        </div>
+      </div>
+      <div class="ms-auto">
+        <a asp-action="Index" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-arrow-left me-1"></i>Back to list
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <form method="post" class="card shadow-sm border-0" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="PayeeID" />
+        <div class="card-header bg-light fw-semibold">Payee details</div>
+
+        <div class="card-body">
+          <div class="row g-3">
+            <!-- Name -->
+            <div class="col-md-6">
+              <label class="form-label">Name <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input class="form-control" asp-for="Name" maxlength="50"
+                       placeholder="e.g. Jane Citizen" autocomplete="name" />
+              </div>
+              <span asp-validation-for="Name" class="text-danger small"></span>
+              <div class="form-text">Full legal or trading name.</div>
+            </div>
+
+            <div class="col-md-6">
+            <label class="form-label">Phone <span class="text-danger">*</span></label>
+  <div class="input-group">
+    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+    <input class="form-control"
+       asp-for="Phone"
+       inputmode="tel"
+       maxlength="14"
+       placeholder="(0X) XXXX XXXX"
+       pattern="^\(0\d\) \d{4} \d{4}$"
+       data-mask-au-landline />
+
+  </div>
+  <span asp-validation-for="Phone" class="text-danger small"></span>
+  <div class="form-text">Format: <code>(0X) XXXX XXXX</code>.</div>
+</div>
+
+
+
+            <!-- Address -->
+            <div class="col-md-8">
+              <label asp-for="Address" class="form-label"></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-house-door"></i></span>
+                <input asp-for="Address" class="form-control" maxlength="50"
+                       placeholder="e.g. 1 Main St" autocomplete="address-line1" />
+              </div>
+              <span asp-validation-for="Address" class="text-danger small"></span>
+            </div>
+
+            <!-- City -->
+            <div class="col-md-4">
+              <label asp-for="City" class="form-label"></label>
+              <input asp-for="City" class="form-control" maxlength="40"
+                     placeholder="e.g. Melbourne" autocomplete="address-level2" />
+              <span asp-validation-for="City" class="text-danger small"></span>
+            </div>
+
+            <!-- State (dropdown only) -->
+            <div class="col-md-4">
+              <label asp-for="State" class="form-label"></label>
+              <select asp-for="State" class="form-select">
+                <option value="">Select…</option>
+                <option>ACT</option><option>NSW</option><option>NT</option><option>QLD</option>
+                <option>SA</option><option>TAS</option><option>VIC</option><option>WA</option>
+              </select>
+              <span asp-validation-for="State" class="text-danger small"></span>
+            </div>
+
+            <!-- Postcode -->
+            <div class="col-md-4">
+              <label class="form-label">Postcode <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                <input class="form-control" asp-for="Postcode" maxlength="4"
+                       inputmode="numeric" placeholder="e.g. 3000" autocomplete="postal-code" />
+              </div>
+              <span asp-validation-for="Postcode" class="text-danger small"></span>
+              <div class="form-text">Australian 4-digit postcode.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+          <button class="btn btn-primary">
+            <i class="bi bi-check2-circle me-1"></i>Save changes
+          </button>
+        </div>
+
+        <div class="px-3">
+          <div asp-validation-summary="ModelOnly" class="text-danger mt-2 small"></div>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light fw-semibold">Preview</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <div class="small text-muted">Name</div>
+            <div class="fw-semibold">@(!string.IsNullOrWhiteSpace(Model?.Name) ? Model!.Name : "—")</div>
+          </div>
+
+          <div class="mb-2">
+            <div class="small text-muted">Address</div>
+            <div class="fw-semibold">@(!string.IsNullOrWhiteSpace(previewAddress) ? previewAddress : "—")</div>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <div class="small text-muted">Postcode</div>
+              <div class="fw-semibold">@(!string.IsNullOrWhiteSpace(Model?.Postcode) ? Model!.Postcode : "—")</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Phone</div>
+              <div class="fw-semibold">@(!string.IsNullOrWhiteSpace(Model?.Phone) ? Model!.Phone : "—")</div>
+            </div>
+          </div>
+
+          <hr class="my-3" />
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill @(string.IsNullOrWhiteSpace(Model?.Name) ? "text-bg-warning" : "text-bg-success")">
+              <i class="bi bi-person-check me-1"></i>Name
+            </span>
+            <span class="badge rounded-pill @(string.IsNullOrWhiteSpace(Model?.Postcode) ? "text-bg-warning" : "text-bg-success")">
+              <i class="bi bi-geo-alt me-1"></i>Postcode
+            </span>
+            <span class="badge rounded-pill @(string.IsNullOrWhiteSpace(previewAddress) ? "text-bg-secondary" : "text-bg-primary")">
+              <i class="bi bi-house me-1"></i>Address
+            </span>
+            <span class="badge rounded-pill @(string.IsNullOrWhiteSpace(Model?.Phone) ? "text-bg-secondary" : "text-bg-primary")">
+              <i class="bi bi-telephone me-1"></i>Phone
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+
+  <script>
+    (function () {
+      function formatLandlineStrict(raw) {
+        const digits = raw.replace(/\D/g, '').slice(0, 10);
+        if (!digits.startsWith('0')) return raw; // only format if starts with 0
+        const a  = digits.slice(0, 2);   // 0X
+        const p1 = digits.slice(2, 6);   // XXXX
+        const p2 = digits.slice(6, 10);  // XXXX
+
+        if (digits.length <= 1) return '(' + digits;
+        if (digits.length === 2) return '(' + a + ')';
+        if (digits.length <= 6) return '(' + a + ') ' + p1;
+        return '(' + a + ') ' + p1 + ' ' + p2;
+      }
+
+      document.querySelectorAll('input[data-mask-au-landline]').forEach(function (el) {
+        el.addEventListener('input', function () {
+          const before = el.value;
+          const formatted = formatLandlineStrict(before);
+          if (formatted !== before) {
+            el.value = formatted;
+            el.setSelectionRange(formatted.length, formatted.length);
+          }
+        });
+      });
+    })();
+  </script>
+}

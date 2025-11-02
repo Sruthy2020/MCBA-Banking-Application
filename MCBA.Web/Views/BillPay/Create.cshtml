@@ -1,0 +1,172 @@
+@model MCBA.Web.ViewModel.BillPayCreateVm
+@{
+    ViewData["Title"] = "Schedule a Bill";
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-calendar2-plus"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Schedule a Bill</h1>
+        <div class="text-white-50 small">Choose account, payee, amount and time.</div>
+      </div>
+      <div class="ms-auto">
+        <a asp-action="Index" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+      <div class="card card-glass shadow-sm border-0">
+        <div class="card-body p-4 p-md-5">
+          <form asp-action="Create" method="post" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-4 validation-clean"
+                 style="display:@(ViewData.ModelState.ErrorCount>0 ? "block" : "none")"></div>
+
+            <div class="row g-4">
+              <div class="col-md-6">
+                <label asp-for="AccountNumber" class="form-label">From account</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-wallet2"></i></span>
+                  <select asp-for="AccountNumber" class="form-select" asp-items="Model.AccountOptions" id="AccountNumber">
+                    <option value="">Select account…</option>
+                  </select>
+                </div>
+                <span asp-validation-for="AccountNumber" class="text-danger small"></span>
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <label asp-for="PayeeID" class="form-label mb-0">Payee</label>
+                  <a class="small link-light" asp-controller="Payee" asp-action="Create"
+                     asp-route-returnUrl="@Url.Action("Create","BillPay")">
+                    <i class="bi bi-plus-circle me-1"></i>Add new payee
+                  </a>
+                </div>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                  <select asp-for="PayeeID" class="form-select" asp-items="Model.PayeeOptions" id="PayeeID">
+                    <option value="">Select payee…</option>
+                    <option value="__add__">+ Add new payee…</option>
+                  </select>
+                </div>
+                <span asp-validation-for="PayeeID" class="text-danger small"></span>
+                @if (!(Model.PayeeOptions?.Any() ?? false))
+                {
+                  <div class="alert alert-warning small mt-2 mb-0">No payees yet — add one using the link above.</div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <label asp-for="Amount" class="form-label">Amount</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input asp-for="Amount" class="form-control" step="0.01" placeholder="0.00" id="Amount" />
+                </div>
+                <span asp-validation-for="Amount" class="text-danger small"></span>
+                <div class="d-flex gap-2 mt-2 flex-wrap">
+                  <button type="button" class="btn btn-sm amount-chip" data-amt="25">+ $25</button>
+                  <button type="button" class="btn btn-sm amount-chip" data-amt="50">+ $50</button>
+                  <button type="button" class="btn btn-sm amount-chip" data-amt="100">+ $100</button>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label asp-for="ScheduleLocal" class="form-label">When (local time)</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                  <input asp-for="ScheduleLocal"
+                         type="datetime-local"
+                         class="form-control"
+                         asp-format="{0:yyyy-MM-ddTHH:mm}"
+                         step="60"
+                         id="ScheduleLocal" />
+                </div>
+                <div class="form-text">
+                  AU/Melbourne. Quick picks:
+                  <button type="button" class="btn btn-light btn-sm quick-time ms-1" data-mins="60">+1h</button>
+                  <button type="button" class="btn btn-light btn-sm quick-time" data-mins="1440">+1 day</button>
+                  <button type="button" class="btn btn-light btn-sm quick-time" data-mins="10080">+1 week</button>
+                </div>
+                <span asp-validation-for="ScheduleLocal" class="text-danger small"></span>
+              </div>
+
+              <div class="col-md-6">
+                <label asp-for="Period" class="form-label">Frequency</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-repeat"></i></span>
+                  <select asp-for="Period" class="form-select" id="Period">
+                    <option value="O">One-off</option>
+                    <option value="M">Monthly</option>
+                  </select>
+                </div>
+                <span asp-validation-for="Period" class="text-danger small"></span>
+              </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+              <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+              <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <p class="text-muted small mt-3 mb-0">Bills process automatically at the scheduled time.</p>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    (function(){
+      const amt = document.getElementById("Amount");
+      document.querySelectorAll(".amount-chip").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const add = Number(b.dataset.amt||0);
+          const cur = Number(amt.value||0);
+          amt.value = (cur + add).toFixed(2);
+          amt.dispatchEvent(new Event("input"));
+        });
+      });
+
+      const field = document.getElementById("ScheduleLocal");
+      if (field){
+        const pad=n=>String(n).padStart(2,'0');
+        const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + (5 - (now.getMinutes() % 5 || 5)), 0, 0);
+        field.min = toLocalInput(now);
+        if (!field.value) field.value = field.min;
+
+        document.querySelectorAll(".quick-time").forEach(btn=>{
+          btn.addEventListener("click", ()=>{
+            const mins = parseInt(btn.dataset.mins||"0",10);
+            const base = field.value ? new Date(field.value) : new Date();
+            base.setSeconds(0,0);
+            base.setMinutes(base.getMinutes()+mins);
+            field.value = toLocalInput(base);
+            field.dispatchEvent(new Event("input"));
+          });
+        });
+      }
+
+      const payee = document.getElementById("PayeeID");
+      if (payee){
+        payee.addEventListener("change", ()=>{
+          if (payee.value === "__add__") {
+            const target = '@Url.Action("Create","Payee", new { returnUrl = Url.Action("Create","BillPay") })';
+            window.location.href = target;
+          }
+        });
+      }
+    })();
+  </script>
+}

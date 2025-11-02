@@ -1,0 +1,230 @@
+@model StatementVm
+@using System.Linq
+
+@{
+    ViewData["Title"] = "Statement";
+
+    var txns = Model.Transactions ?? new List<StatementVm.TransactionRow>();
+
+    string TypeName(char t) => t switch
+    {
+        'D' => "Deposit",
+        'W' => "Withdraw",
+        'T' => "Transfer",
+        'S' => "Service",
+        'B' => "BillPay", 
+         _  => "Other"
+    };
+    string AmountCss(decimal a) => a >= 0m ? "text-success fw-semibold" : "text-danger fw-semibold";
+}
+
+@functions{
+    string TypeBadgeClasses(char t) => t switch
+    {
+        'D' => "badge rounded-pill bg-success-subtle text-success-emphasis",
+        'W' => "badge rounded-pill bg-danger-subtle text-danger-emphasis",
+        'T' => "badge rounded-pill bg-primary-subtle text-primary-emphasis",
+        'S' => "badge rounded-pill bg-warning-subtle text-warning-emphasis",
+         _  => "badge rounded-pill bg-secondary-subtle text-secondary-emphasis"
+    };
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-journal-text"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Account Statement</h1>
+        <div class="text-white-50 small">Review activity, switch accounts, download or print.</div>
+      </div>
+      <div class="ms-auto">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light">
+          <i class="bi bi-arrow-left me-1"></i>Back to Home
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+
+  <!-- Main card (plain, rounded, hover raise) -->
+  <div class="card border-0 rounded-4 shadow-sm hover-raise statement-card overflow-hidden">
+    <!-- Tools / balances / filters bar -->
+    <div class="p-3 p-md-4 border-bottom bg-body">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+          <label class="fw-semibold small mb-0" for="accSelect">Account</label>
+          <select id="accSelect" name="accountNumber"
+                  class="form-select form-select-sm"
+                  aria-label="Select account" onchange="this.form.submit()">
+            @foreach (var o in Model.AccountOptions)
+            {
+              <option value="@o.Value" selected="@(o.Selected ? "selected" : null)">@o.Text</option>
+            }
+          </select>
+          <noscript><button type="submit" class="btn btn-light btn-sm">View</button></noscript>
+        </form>
+
+        <div class="ms-auto d-flex align-items-center flex-wrap gap-2">
+          <span class="chip-balance">
+            <span class="text-muted">Current:</span>
+            <strong class="@(Model.CurrentBalance >= 0 ? "text-success" : "text-danger")">
+              @Model.CurrentBalance.ToString("C")
+            </strong>
+          </span>
+          <span class="chip-balance">
+            <span class="text-muted">Available:</span>
+            <strong class="@(Model.AvailableBalance >= 0 ? "text-success" : "text-danger")">
+              @Model.AvailableBalance.ToString("C")
+            </strong>
+          </span>
+          <span class="badge bg-light text-primary-emphasis border align-self-center">
+            #@Model.AccountNumber (@Model.AccountTypeName)
+          </span>
+
+          <div class="vr d-none d-md-block mx-1"></div>
+
+          <a asp-action="ExportText" asp-route-accountNumber="@Model.AccountNumber"
+             class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download me-1"></i>Download as Text
+          </a>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 mt-3">
+        <div class="btn-group btn-group-sm filter-toggle" role="group" aria-label="Filter transactions">
+          <button type="button" class="btn btn-light active" data-filter="all">
+            <i class="bi bi-ui-checks-grid me-1"></i>All
+          </button>
+          <button type="button" class="btn btn-light" data-filter="credits">
+            <i class="bi bi-arrow-down-right-circle me-1"></i>Credits
+          </button>
+          <button type="button" class="btn btn-light" data-filter="debits">
+            <i class="bi bi-arrow-up-right-circle me-1"></i>Debits
+          </button>
+        </div>
+
+        <div class="small opacity-75 d-none d-sm-block ms-auto">
+          <span class="badge bg-success-subtle text-success-emphasis me-1">Deposit</span>
+          <span class="badge bg-danger-subtle  text-danger-emphasis  me-1">Withdraw</span>
+          <span class="badge bg-primary-subtle text-primary-emphasis me-1">Transfer</span>
+          <span class="badge bg-warning-subtle text-warning-emphasis">Service</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card-body p-0">
+      @if (!(Model.Transactions?.Any() ?? false))
+      {
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+          No transactions found.
+        </div>
+      }
+      else
+      {
+        <div class="table-responsive table-scroll">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light sticky-top shadow-sm">
+              <tr>
+                <th class="text-nowrap">Txn&nbsp;ID</th>
+                <th class="text-nowrap">Type</th>
+                <th class="text-nowrap">Account</th>
+                <th class="text-nowrap d-none d-sm-table-cell">Destination</th>
+                <th class="text-nowrap">Date / Time</th>
+                <th class="text-end text-nowrap">Amount</th>
+                <th class="text-nowrap">Comment</th>
+              </tr>
+            </thead>
+            <tbody id="txnBody">
+              @foreach (var t in Model.Transactions!)
+              {
+                  var isCredit = t.Amount >= 0m;
+                  var flow = isCredit ? "credit" : "debit";
+                <tr class="txn-row @(isCredit ? "row-inflow" : "row-outflow")" data-flow="@flow">
+                  <td class="text-muted">@t.TransactionID</td>
+                  <td><span class="@TypeBadgeClasses(t.TransactionType)">@TypeName(t.TransactionType)</span></td>
+                  <td class="text-nowrap">#@t.AccountNumber</td>
+                  <td class="text-nowrap d-none d-sm-table-cell">
+                    @(t.DestinationAccountNumber.HasValue
+                        ? $"#{t.DestinationAccountNumber.Value}"
+                        : Html.Raw("<span class='text-muted'>-</span>"))
+                  </td>
+                  <td class="text-nowrap">@t.TransactionTimeUtc.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt")</td>
+                  <td class="text-end @(AmountCss(t.Amount))">@t.Amount.ToString("C")</td>
+                  <td class="w-50">
+                    @(string.IsNullOrWhiteSpace(t.Comment)
+                      ? Html.Raw("<span class='text-muted'>—</span>")
+                      : t.Comment)
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="p-3 border-top bg-body">
+          <ul class="pagination pagination-rounded pagination-segmented justify-content-center mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+              <a class="page-link shadow-sm"
+                 asp-action="Index"
+                 asp-route-accountNumber="@Model.AccountNumber"
+                 asp-route-page="@(Model.Page - 1)">
+                 <i class="bi bi-chevron-left"></i> Previous
+              </a>
+            </li>
+
+            @for (var p = 1; p <= Model.TotalPages; p++)
+            {
+              <li class="page-item @(p == Model.Page ? "active" : "")">
+                <a class="page-link shadow-sm"
+                   asp-action="Index"
+                   asp-route-accountNumber="@Model.AccountNumber"
+                   asp-route-page="@p">@p</a>
+              </li>
+            }
+
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+              <a class="page-link shadow-sm"
+                 asp-action="Index"
+                 asp-route-accountNumber="@Model.AccountNumber"
+                 asp-route-page="@(Model.Page + 1)">
+                 Next <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      }
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  // Filter All / Credits / Debits
+  (function () {
+    const body = document.getElementById('txnBody');
+    const buttons = document.querySelectorAll('.filter-toggle .btn');
+    if (!body || !buttons.length) return;
+
+    function apply(filter) {
+      body.querySelectorAll('.txn-row').forEach(row => {
+        const flow = row.dataset.flow; // "credit" | "debit"
+        row.classList.remove('d-none');
+        if (filter === 'credits' && flow !== 'credit') row.classList.add('d-none');
+        if (filter === 'debits'  && flow !== 'debit')  row.classList.add('d-none');
+      });
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        apply(btn.dataset.filter || 'all');
+      });
+    });
+  })();
+</script>
+}

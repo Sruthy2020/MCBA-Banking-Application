@@ -1,0 +1,33 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+
+namespace MCBA.Infrastructure.Models
+{
+    //dto with annotations enforcing spec for server-side validation...
+    public sealed class BillPayDto
+    {
+        [Required] //auto id on db, but required when echoing back...
+        public int BillPayID { get; set; }
+
+        [Required]
+        public int AccountNumber { get; set; } //fk to Account...
+
+        [Required]
+        public int PayeeID { get; set; } //fk to Payee...
+
+        [Required, Range(0.01, double.MaxValue)] //must be positive...
+        public decimal Amount { get; set; }
+
+        [Required] //utc timestamp required...
+        public DateTime ScheduleTimeUtc { get; set; }
+
+        [Required, RegularExpression("^[OM]$")] //O or M only...
+        public char Period { get; set; }
+
+        //Status is set by processing pipeline; annotate if you ever bind it...
+        public char Status { get; set; } //P/F/C/S/B per domain...
+
+        public DateTime? LastAttemptUtc { get; set; } //...
+        public string? Error { get; set; }
+    }
+}

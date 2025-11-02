@@ -1,0 +1,219 @@
+@model MCBA.Web.ViewModel.CustomerEditVm
+@{
+    ViewData["Title"] = "Edit Profile";
+
+    var initials = string.IsNullOrWhiteSpace(Model?.Name)
+        ? "?"
+        : string.Join("", Model!.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                      .Take(2)
+                                      .Select(s => char.ToUpperInvariant(s[0])));
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm">@initials</div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Edit Profile</h1>
+        <div class="text-white-50 small">
+          Update your contact and address details. Changes apply immediately.
+        </div>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a asp-controller="Customer" asp-action="Index" class="btn btn-outline-light">
+          <i class="bi bi-arrow-left me-1"></i>Back to profile
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+
+      <div class="card border-0 shadow-sm rounded-4 hover-raise">
+        <div class="card-body p-4">
+          <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4 d-none" id="editValidation"></div>
+
+          <form asp-action="Edit" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-section">
+              <div class="form-section-title">
+                <i class="bi bi-person-lines-fill me-2 text-primary"></i>Contact
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label asp-for="Name" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input asp-for="Name" class="form-control" placeholder="Your full name" />
+                  </div>
+                  <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-4">
+                  <label asp-for="Mobile" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-phone"></i></span>
+                    <input asp-for="Mobile"
+                    class="form-control"
+                    inputmode="tel"
+                    placeholder="04XX XXX XXX"
+                    data-groups="4,3,3" />
+                  </div>
+                  <span asp-validation-for="Mobile" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                  <label asp-for="TFN" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                    <input asp-for="TFN"
+                    class="form-control"
+                    placeholder="123 456 789"
+                    data-groups="3,3,3" />
+                  </div>
+                  <div class="form-text">Your TFN is optional and stored securely.</div>
+                  <span asp-validation-for="TFN" class="text-danger small"></span>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-4"/>
+
+            <div class="form-section">
+              <div class="form-section-title">
+                <i class="bi bi-geo-alt me-2 text-primary"></i>Address
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12">
+                  <label asp-for="Address" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-house-door"></i></span>
+                    <input asp-for="Address" class="form-control" placeholder="Street address" />
+                  </div>
+                  <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                  <label asp-for="City" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-buildings"></i></span>
+                    <input asp-for="City" class="form-control" placeholder="City / Suburb" />
+                  </div>
+                  <span asp-validation-for="City" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-3">
+                  <label asp-for="State" class="form-label fw-semibold"></label>
+                  <input asp-for="State" class="form-control text-uppercase" list="au-states"
+                         placeholder="VIC / NSW / ACT ..." />
+                  <datalist id="au-states">
+                    <option value="VIC"></option><option value="NSW"></option>
+                    <option value="QLD"></option><option value="SA"></option>
+                    <option value="WA"></option><option value="TAS"></option>
+                    <option value="ACT"></option><option value="NT"></option>
+                  </datalist>
+                  <span asp-validation-for="State" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-3">
+                  <label asp-for="Postcode" class="form-label fw-semibold"></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-mailbox"></i></span>
+                    <input asp-for="Postcode" class="form-control" inputmode="numeric" placeholder="3000" />
+                  </div>
+                  <span asp-validation-for="Postcode" class="text-danger small"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+              <button type="submit" class="btn btn-success">
+                <i class="bi bi-check2 me-1"></i> Save changes
+              </button>
+              <a asp-action="Index" class="btn btn-outline-secondary">
+                Cancel
+              </a>
+            </div>
+          </form>
+
+          <div class="text-danger mt-3">
+            @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+              @e.ErrorMessage <br />
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    (function () {
+      function formatGroups(digits, groups) {
+        let res = '', i = 0;
+        for (const g of groups) {
+          const part = digits.slice(i, i + g);
+          if (!part.length) break;
+          if (res) res += ' ';
+          res += part;
+          i += part.length;
+        }
+        return res;
+      }
+
+      function caretAfterDigits(formatted, digitCount) {
+        // place caret right after the same number of digits typed
+        let seen = 0;
+        for (let i = 0; i < formatted.length; i++) {
+          if (/\d/.test(formatted[i])) seen++;
+          if (seen >= digitCount) return i + 1;
+        }
+        return formatted.length;
+      }
+
+      function maskInput(el, groups) {
+        const maxDigits = groups.reduce((a, b) => a + b, 0);
+        const maxLen    = maxDigits + (groups.length - 1);
+        el.maxLength = maxLen;
+
+        const handler = () => {
+          const start     = el.selectionStart || 0;
+          const raw       = el.value || '';
+          const before    = raw.slice(0, start);
+          const digits    = raw.replace(/\D/g, '').slice(0, maxDigits); // keep digits only
+          const digitIdx  = before.replace(/\D/g, '').length;           // digits before caret
+          const formatted = formatGroups(digits, groups);
+          el.value = formatted;
+          const caretPos = caretAfterDigits(formatted, digitIdx);
+          el.setSelectionRange(caretPos, caretPos);
+        };
+
+        el.addEventListener('input', handler);
+        el.addEventListener('paste', e => {
+          // let paste happen, then format
+          setTimeout(handler, 0);
+        });
+        el.addEventListener('blur', () => el.value = (el.value || '').trim());
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('input[data-groups]')
+          .forEach(el => {
+            const groups = (el.dataset.groups || '')
+              .split(',')
+              .map(s => parseInt(s.trim(), 10))
+              .filter(Boolean);
+            if (groups.length) maskInput(el, groups);
+          });
+      });
+    })();
+  </script>
+}

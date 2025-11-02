@@ -1,0 +1,265 @@
+@model MCBA.Web.ViewModel.TransferVm
+@{
+    ViewData["Title"] = "Transfer";
+}
+
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-arrow-left-right"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Transfer money</h1>
+        <div class="text-white-50 small">Move money between your accounts or to someone else. Add an optional note.</div>
+      </div>
+      <div class="ms-auto">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light">
+          <i class="bi bi-arrow-left me-1"></i>Back to Home
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+
+      <!-- Start the form BEFORE the card so the segmented toggle can live on top -->
+      <form asp-action="Transfer" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        <!-- Top toolbar: Send to (My account | Someone else) -->
+        <div class="seg-toolbar rounded-4 shadow-xs p-2 p-md-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-semibold text-muted">Send to</span>
+          </div>
+          <div class="seg-toggle" role="group" aria-label="Destination type">
+            <input class="btn-check" type="radio" name="ToOther" id="toMine" value="false" @(Model.ToOther ? "" : "checked")>
+            <label class="btn seg" for="toMine"><i class="bi bi-person-circle me-1"></i>My account</label>
+
+            <input class="btn-check" type="radio" name="ToOther" id="toOther" value="true" @(Model.ToOther ? "checked" : "")>
+            <label class="btn seg" for="toOther"><i class="bi bi-people me-1"></i>Someone else</label>
+          </div>
+        </div>
+
+        <!-- Validation summary (shown when server sends errors) -->
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-3 d-none" id="transferValidation"></div>
+
+        <!-- Main card -->
+        <div class="card border-0 rounded-4 shadow-sm hover-raise mb-4">
+          <div class="card-body p-4 p-lg-5">
+
+            <!-- Source -->
+            <div class="row g-4 align-items-end">
+              <div class="col-md-6">
+                <label asp-for="FromAccountNumber" class="form-label fw-semibold">From account</label>
+                <div class="input-group input-group-lg input-elevated">
+                  <span class="input-group-text"><i class="bi bi-wallet2"></i></span>
+                  <select asp-for="FromAccountNumber" asp-items="Model.Accounts" class="form-select rounded-end" id="fromSelect">
+                    <option value="">— Choose source —</option>
+                  </select>
+                </div>
+                <span asp-validation-for="FromAccountNumber" class="text-danger small"></span>
+              </div>
+
+              <!-- Destination (switches between my account dropdown and external number) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold d-block">Destination</label>
+
+                <!-- My account (dropdown) -->
+                <div id="toSelectWrap">
+                  <div class="input-group input-group-lg input-elevated">
+                    <span class="input-group-text"><i class="bi bi-wallet2"></i></span>
+                    <select asp-for="ToAccountNumber" asp-items="Model.Accounts" class="form-select rounded-end" id="toSelect">
+                      <option value="">— Choose destination —</option>
+                    </select>
+                  </div>
+                  <span asp-validation-for="ToAccountNumber" class="text-danger small"></span>
+                </div>
+
+                <!-- Someone else (numeric input) -->
+                <div class="d-none" id="toExternalWrap">
+                  <div class="input-group input-group-lg input-elevated mt-0">
+                    <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                    <input
+                      type="text"
+                      class="form-control rounded-end"
+                      id="toExternal"
+                      name="ToAccountNumber"
+                      inputmode="numeric"
+                      pattern="[0-9]*"
+                      placeholder="Enter account number"
+                      value="@(Model.ToOther ? (Model.ToAccountNumber == 0 ? "" : Model.ToAccountNumber.ToString()) : "")" />
+                  </div>
+                  <span asp-validation-for="ToAccountNumber" class="text-danger small"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Amount -->
+            <div class="mt-3">
+              <label asp-for="Amount" class="form-label fw-semibold">Amount</label>
+              <div class="input-group input-group-lg input-elevated">
+                <span class="input-group-text">$</span>
+                <input asp-for="Amount" class="form-control" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" id="amountInput" />
+                <span class="input-group-text">AUD</span>
+              </div>
+              <div class="d-flex gap-2 mt-2 flex-wrap">
+                <button type="button" class="chip" data-amt="20">+ $20</button>
+                <button type="button" class="chip" data-amt="50">+ $50</button>
+                <button type="button" class="chip" data-amt="100">+ $100</button>
+              </div>
+              <div class="form-text">Minimum 0.01</div>
+              <span asp-validation-for="Amount" class="text-danger small"></span>
+            </div>
+
+            <!-- Comment -->
+            <div class="mt-3">
+              <label asp-for="Comment" class="form-label fw-semibold">Comment <span class="text-muted">(optional)</span></label>
+              <div class="input-group input-elevated">
+                <span class="input-group-text"><i class="bi bi-chat-left-text"></i></span>
+                <input asp-for="Comment" class="form-control" maxlength="30" placeholder="e.g., Move to savings, Rent" id="commentInput" />
+              </div>
+              <div class="d-flex justify-content-between">
+                <div class="form-text">Max 30 characters.</div>
+                <small class="text-muted" id="commentCounter">0 / 30</small>
+              </div>
+              <span asp-validation-for="Comment" class="text-danger small"></span>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+              <button type="submit" class="btn btn-gradient-primary btn-lg px-4">
+                <i class="bi bi-eye me-1"></i> Review &amp; Confirm
+              </button>
+              <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline fallback errors -->
+        <div class="text-danger text-center">
+          @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors)) { @e.ErrorMessage <br /> }
+        </div>
+      </form>
+
+      <!-- Info cards -->
+      <div class="row g-3 g-lg-4 mt-3">
+        <div class="col-md-6">
+          <div class="card h-100 shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <h6 class="fw-semibold mb-2"><i class="bi bi-info-circle me-2 text-primary"></i>Notes</h6>
+              <ul class="small text-muted mb-0">
+                <li>Instant between your own accounts.</li>
+                <li>External transfers are immediate once submitted.</li>
+                <li>Ensure the source account has sufficient funds/limit.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card h-100 shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+              <h6 class="fw-semibold mb-2"><i class="bi bi-shield-lock me-2 text-primary"></i>Security</h6>
+              <p class="small text-muted mb-0">
+                We’ll never ask for your password via email or SMS. Keep your details up to date in My Profile.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    // Show summary if server-side errors exist
+    (function(){
+      const sum = document.getElementById('transferValidation');
+      if (sum && sum.querySelector('li')) sum.classList.remove('d-none');
+    })();
+
+    // Toggle destination (mine vs external), prevent same-account for "mine",
+    // and keep external placeholder visible by clearing default 0.
+    (function(){
+      const fromSel   = document.getElementById('fromSelect');
+      const toSelWrap = document.getElementById('toSelectWrap');
+      const toSel     = document.getElementById('toSelect');
+      const toExtWrap = document.getElementById('toExternalWrap');
+      const toExt     = document.getElementById('toExternal');
+      const rbMine    = document.getElementById('toMine');
+      const rbOther   = document.getElementById('toOther');
+      const fromHint  = document.getElementById('fromHint');
+      const toHint    = document.getElementById('toHint');
+
+      function updateHint(sel, hintEl){
+        if (!sel || !hintEl) return;
+        const opt = sel.options[sel.selectedIndex];
+        hintEl.textContent = opt && opt.value ? opt.text : "";
+      }
+
+      function syncDisable(){
+        const fromVal = fromSel.value;
+        [...toSel.options].forEach(o => o.disabled = (o.value && o.value === fromVal));
+        if (toSel.value === fromVal) toSel.value = '';
+        updateHint(toSel, toHint);
+      }
+
+      function syncDestUI(){
+        const other = rbOther.checked;
+        toSelWrap.classList.toggle('d-none', other);
+        toSel.disabled = other;
+
+        toExtWrap.classList.toggle('d-none', !other);
+        toExt && (toExt.disabled = !other);
+
+        if (other && toExt && (!toExt.value || toExt.value === '0')) toExt.value = '';
+        if (!other) syncDisable();
+      }
+
+      rbMine.addEventListener('change', syncDestUI);
+      rbOther.addEventListener('change', syncDestUI);
+      fromSel.addEventListener('change', ()=>{ syncDisable(); updateHint(fromSel, fromHint); });
+      toSel.addEventListener('change', ()=> updateHint(toSel, toHint));
+      toExt && toExt.addEventListener('input', () => { toExt.value = toExt.value.replace(/[^0-9]/g, ''); });
+
+      document.addEventListener('DOMContentLoaded', ()=>{
+        syncDestUI();
+        updateHint(fromSel, fromHint);
+        updateHint(toSel, toHint);
+      });
+    })();
+
+    // Amount chips + tidy format on blur
+    (function(){
+      const amt = document.getElementById('amountInput');
+      document.querySelectorAll('.chip').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const add = Number(b.dataset.amt||0);
+          const cur = Number(amt.value||0);
+          amt.value = (cur + add).toFixed(2);
+          amt.dispatchEvent(new Event('input'));
+        });
+      });
+      if (amt){
+        amt.addEventListener('focus', ()=>amt.select());
+        amt.addEventListener('blur', ()=>{
+          if (amt.value && !isNaN(+amt.value)) amt.value = (+amt.value).toFixed(2);
+        });
+      }
+    })();
+
+    // Comment counter
+    (function(){
+      const input = document.getElementById('commentInput');
+      const counter = document.getElementById('commentCounter');
+      if (!input || !counter) return;
+      const max = parseInt(input.getAttribute('maxlength') || '30', 10);
+      const update = () => counter.textContent = `${input.value.length} / ${max}`;
+      input.addEventListener('input', update); update();
+    })();
+  </script>
+}

@@ -1,0 +1,97 @@
+@model MCBA.Web.ViewModel.PayeeCreateVm
+@{
+    ViewData["Title"] = "Add Payee";
+}
+<section class="full-bleed profile-hero text-white mb-4">
+  <div class="container py-4 py-lg-5">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="avatar-circle shadow-sm"><i class="bi bi-person-vcard"></i></div>
+      <div class="flex-grow-1">
+        <h1 class="h3 mb-1">Add Payee</h1>
+        <div class="text-white-50 small">Create a payee you can select in BillPay.</div>
+      </div>
+      <div class="ms-auto">
+        <a asp-controller="BillPay" asp-action="Create" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container pb-4 pb-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+      <div class="card card-glass shadow-sm border-0">
+        <div class="card-body p-4 p-md-5">
+          <form asp-action="Create" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-4 validation-clean"
+                 style="display:@(ViewData.ModelState.ErrorCount>0 ? "block" : "none")"></div>
+
+            <div class="row g-4">
+              <div class="col-md-6">
+                <label asp-for="Name" class="form-label"></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-building"></i></span>
+                  <input asp-for="Name" class="form-control" placeholder="e.g. WaterCo" />
+                </div>
+                <span asp-validation-for="Name" class="text-danger small"></span>
+              </div>
+              <div class="col-md-6">
+                <label asp-for="Phone" class="form-label"></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                  <input asp-for="Phone"
+                         class="form-control"
+                         inputmode="tel"
+                         maxlength="14"
+                         placeholder="(03) 1234 5678"
+                         data-mask-au-phone />
+                </div>
+                <span asp-validation-for="Phone" class="text-danger small"></span>
+              </div>
+
+              <div class="col-md-8">
+                <label asp-for="Address" class="form-label"></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                  <input asp-for="Address" class="form-control" placeholder="e.g. 1 Main St"/>
+                </div>
+                <span asp-validation-for="Address" class="text-danger small"></span>
+              </div>
+              <div class="col-md-4">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" placeholder="e.g. Melbourne"/>
+                <span asp-validation-for="City" class="text-danger small"></span>
+              </div>
+
+              <div class="col-md-4">
+                <label asp-for="State" class="form-label"></label>
+                <select asp-for="State" class="form-select">
+                  <option value="">Select…</option>
+                  <option>ACT</option><option>NSW</option><option>NT</option><option>QLD</option>
+                  <option>SA</option><option>TAS</option><option>VIC</option><option>WA</option>
+                </select>
+                <span asp-validation-for="State" class="text-danger small"></span>
+              </div>
+              <div class="col-md-4">
+                <label asp-for="Postcode" class="form-label"></label>
+                <input asp-for="Postcode" class="form-control" inputmode="numeric" maxlength="4" placeholder="e.g. 3000"/>
+                <span asp-validation-for="Postcode" class="text-danger small"></span>
+              </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+              <a class="btn btn-outline-secondary" asp-controller="BillPay" asp-action="Create">Cancel</a>
+              <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <p class="text-muted small mt-3 mb-0">
+        Phone format must be <code>(0X) XXXX XXXX</code>. State must be AU (e.g. VIC).
+      </p>
+    </div>
+  </div>
+</div>
